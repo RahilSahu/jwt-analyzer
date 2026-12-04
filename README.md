@@ -33,6 +33,19 @@ assessments.
   signature with HMAC, and reports a critical finding naming the
   matched secret if one verifies
 
+## Installation
+
+There is nothing to install. Clone the repository and run the script
+with Python 3.9 or newer:
+
+```bash
+git clone https://github.com/RahilSahu/jwt-analyzer.git
+cd jwt-analyzer
+```
+
+The tool uses only the Python standard library, so there are no
+third-party packages to add and no virtual environment to manage.
+
 ## Usage
 
 ```bash
@@ -63,6 +76,40 @@ python3 -m unittest discover -s tests
 Only analyse tokens from systems you own or are authorised to test.
 A token is a credential: handle other people's tokens the way you
 would handle their passwords, and never share a live token publicly.
+
+## Output
+
+Plain text by default: a warning that decoding is not verification,
+the decoded header and payload, then one line per finding with its
+severity. With `--json`, the full report (header, payload and
+findings) is printed as a single JSON object.
+
+## Project structure
+
+```text
+jwt_analyze.py               the tool itself, one self-contained file
+tests/test_jwt_analyze.py    offline unit tests, run in CI on every push
+CONTRIBUTING.md              how to propose a change
+SECURITY.md                  how to report a security issue in this tool
+LICENSE                      MIT license
+```
+
+## Development
+
+The ground rules live in CONTRIBUTING.md: Python 3.9 or newer,
+standard library only (pull requests must not add dependencies), all
+tests passing, and new behaviour covered by new tests. The same test
+command runs in GitHub Actions on every push and pull request through
+`.github/workflows/tests.yml`, on Python 3.12. To report a security
+issue in the tool itself, follow SECURITY.md instead of opening a
+public issue.
+
+## Author
+
+Rahil Sahu, Penetration Tester and Application Security Engineer.
+
+- GitHub: [@RahilSahu](https://github.com/RahilSahu)
+- Portfolio: https://rahilsahu-portfolio.netlify.app
 
 ## License
 
