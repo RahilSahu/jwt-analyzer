@@ -107,6 +107,28 @@ class HeaderFlagTests(unittest.TestCase):
         self.assertFalse(any("typ" in f["message"] for f in findings))
 
 
+class KeyLocationHeaderTests(unittest.TestCase):
+    def test_jku_header_is_flagged(self):
+        token = make_token({"alg": "RS256", "typ": "JWT", "jku": "https://attacker.example/keys.json"}, GOOD_PAYLOAD, STRONG_SECRET)
+        findings = analyse(decode_token(token), now=NOW)
+        self.assertTrue(any("jku" in f["message"] and "allowlist" in f["message"] for f in findings))
+
+    def test_x5u_header_is_flagged(self):
+        token = make_token({"alg": "RS256", "typ": "JWT", "x5u": "https://attacker.example/cert.pem"}, GOOD_PAYLOAD, STRONG_SECRET)
+        findings = analyse(decode_token(token), now=NOW)
+        self.assertTrue(any("x5u" in f["message"] and "SSRF" in f["message"] for f in findings))
+
+    def test_x5c_header_is_flagged(self):
+        token = make_token({"alg": "RS256", "typ": "JWT", "x5c": ["MIIBfakebase64cert"]}, GOOD_PAYLOAD, STRONG_SECRET)
+        findings = analyse(decode_token(token), now=NOW)
+        self.assertTrue(any("x5c" in f["message"] and "self-signed" in f["message"] for f in findings))
+
+    def test_no_key_location_headers_no_finding(self):
+        token = make_token({"alg": "HS256", "typ": "JWT"}, GOOD_PAYLOAD, STRONG_SECRET)
+        findings = analyse(decode_token(token), now=NOW)
+        self.assertFalse(any(any(h in f["message"] for h in ("jku", "x5u", "x5c")) for f in findings))
+
+
 class TemporalTests(unittest.TestCase):
     def test_nbf_in_future_is_flagged_with_date(self):
         payload = dict(GOOD_PAYLOAD, nbf=NOW + 3600)

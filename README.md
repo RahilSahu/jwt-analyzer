@@ -18,6 +18,14 @@ assessments.
   point for path traversal, SQL injection and command injection
 - A missing typ header (optional, but validators use it to tell
   token types apart)
+- jku or x5u headers, which tell the verifier where to fetch the
+  signing key. Unless that URL is strictly allowlisted, an attacker
+  hosts their own key set, signs tokens with their own private key,
+  and the server verifies them; fetching an attacker-chosen URL can
+  also be turned into SSRF
+- An x5c header embedding the signing certificate in the token
+  itself, safe only if the verifier validates the chain against a
+  trusted root instead of trusting what the token carries
 - Missing exp, an expired token, or an exp more than 10 years out,
   with the actual dates printed, not just epoch numbers
 - iat in the future, or an nbf (not-before) that has not been

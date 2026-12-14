@@ -11,6 +11,14 @@ problems:
 - a kid header (key ids are a classic injection point when a server
   uses one to look up a key without strict validation), or a
   missing typ header
+- jku or x5u headers, which point the verifier at a URL for the
+  signing key: if that URL is not strictly allowlisted, an attacker
+  hosts their own key set, signs tokens with their own private key,
+  and the server verifies them happily (and fetching the URL can
+  also be turned into SSRF)
+- an x5c header embedding the signing certificate in the token
+  itself, which is only safe if the verifier validates the chain
+  against a trusted root instead of trusting what the token carries
 - missing exp claim, an expired token, or an exp absurdly far ahead
 - iat in the future, or an nbf that has not been reached yet
 - missing iss or aud claims
@@ -147,6 +155,12 @@ def analyse(decoded: dict, now: int | None = None) -> list[dict]:
         add("warn", f"Header contains a kid (key id): {kid!r}. If the server uses kid to look up the verification key without strict validation, kid is an injection point: path traversal, SQL injection and command injection have all been delivered through this value.")
     if "typ" not in header:
         add("info", "Header has no typ value. typ is optional, but strict validators use it to tell token types apart (for example access tokens from refresh tokens), and a missing typ removes that check.")
+
+    for url_header in ("jku", "x5u"):
+        if url_header in header:
+            add("warn", f"Header contains a {url_header} value: {header[url_header]!r}. This tells the verifier where to fetch the signing key. Unless the server strictly allowlists that URL, an attacker can host their own key set, sign tokens with their own private key, and have them verify; fetching an attacker-chosen URL can also be turned into SSRF. The key location must come from server configuration, never from the token.")
+    if "x5c" in header:
+        add("warn", "Header contains an x5c value: the signing certificate is embedded in the token itself. This is only safe if the verifier validates the certificate chain against a trusted root; a verifier that trusts the embedded certificate lets anyone mint a self-signed certificate and forge tokens.")
 
     exp = payload.get("exp")
     if exp is None:
